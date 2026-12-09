@@ -64,11 +64,19 @@ struct RenderPreview {
 
         // App 预览按内容的实际高度出图：新增四维后窗口内是滚动内容，
         // 用 760 高会截断本月/本年卡，预览改为完整长图，宽仍保持窗口的 400。
-        let appHeight = max(760, measuredHeight(of: ContentView(data: appData, scrollable: false, feedback: previewFeedback), width: 400))
+        // 通知开关在页脚，预览实例不申请权限、不碰系统通知中心，但要用页面同一份数据算下一次。
+        let notificationPreview = NotificationScheduler(data: appData, preview: true)
+        let appPreview = ContentView(
+            data: appData,
+            scrollable: false,
+            feedback: previewFeedback,
+            notifications: notificationPreview
+        )
+        let appHeight = max(760, measuredHeight(of: appPreview, width: 400))
         print(String(format: "preview app height=%.1f", appHeight))
 
         render(
-            ContentView(data: appData, scrollable: false, feedback: previewFeedback),
+            appPreview,
             size: CGSize(width: 400, height: appHeight),
             to: out.appendingPathComponent("preview_app.png")
         )

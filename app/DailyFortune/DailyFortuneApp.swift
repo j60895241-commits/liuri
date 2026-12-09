@@ -11,6 +11,10 @@ struct DailyFortuneApp: App {
         if CommandLine.arguments.contains("--feedback-selftest") {
             exit(Self.runFeedbackSelfTest() ? 0 : 1)
         }
+        // 通知自检：只跑纯计算（预排条数 / 下一条 / 内容摘要），不申请权限、不发通知。
+        if CommandLine.arguments.contains("--notify-selftest") {
+            exit(NotificationSelfTest.run(data: data) ? 0 : 1)
+        }
         // 无头自检：直接执行 app 二进制并带 --selftest 时，只打印数据加载结果后退出。
         if CommandLine.arguments.contains("--selftest") {
             let today = data.day(on: Date())

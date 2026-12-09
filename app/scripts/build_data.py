@@ -17,7 +17,9 @@ DATA_DIR = ROOT / "数据"
 APP_RES = ROOT / "app" / "DailyFortune" / "Resources"
 WIDGET_RES = ROOT / "app" / "DailyFortuneWidget" / "Resources"
 
-DAY_FIELDS = ("date", "ganzhi", "score", "level", "tag", "month_gz", "use_god_state", "hidden")
+# branch_relations 只包含日支与原局/流月/流年的关系标签，没有四柱本身；
+# App 用它识别「库动日」（辰戌冲 / 辰辰自刑 / 辰酉合），通知内容完全在本机生成。
+DAY_FIELDS = ("date", "ganzhi", "score", "level", "tag", "month_gz", "use_god_state", "hidden", "branch_relations")
 DIMENSION_FIELDS = ("career", "money", "health", "love")
 
 
@@ -67,7 +69,11 @@ def main() -> None:
     monthly = rows_of(read_json("monthly_fortune_5y.json"), "months")
     yearly = rows_of(read_json("yearly_fortune_5y.json"), "years")
 
-    slim_days = [{key: row[key] for key in DAY_FIELDS} for row in daily]
+    slim_days = []
+    for row in daily:
+        slim = {key: row[key] for key in DAY_FIELDS if key in row}
+        slim.setdefault("branch_relations", [])
+        slim_days.append(slim)
 
     # 组件与 App 共用同一份精简流日数据
     write_json(APP_RES / "fortune_data.json", slim_days)

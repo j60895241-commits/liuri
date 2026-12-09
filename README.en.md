@@ -10,6 +10,7 @@ This is a personal, **fully offline** Chinese astrology (Bazi / 八字 / 四柱)
 - **Personalized** — driven by your own chart and favorable elements, not generic almanac rules.
 - **5 years of data** — ~1850 daily entries plus monthly and yearly summaries.
 - **Trend-first UI** — today hero, tomorrow preview, 7-day trend chart, and a tappable single-day detail view.
+- **Daily notifications** — a local 09:00 notification with today’s pillar, level, score and use-god status plus tomorrow’s preview; it also warns when tomorrow is a caution, storage-moving or power day. Toggle in the footer (on by default) with the next reminder time.
 - **Customizable** — scoring weights are plain Python and MIT-licensed; tune them to your own experience.
 - **Native macOS** — SwiftUI app + WidgetKit widget (small / medium).
 
@@ -35,7 +36,9 @@ Then right-click the desktop → Edit Widgets → search “流日” to add the
 Everything runs offline: no account, no analytics, no network requests. The in-app “accurate / inaccurate”
 feedback is stored only on your Mac at `~/Library/Application Support/Liuri/feedback.jsonl`; you can review
 or export it from the “反馈记录…” menu item and remove it by toggling the same button again. It is never
-uploaded and never committed to the repository.
+uploaded and never committed to the repository. Daily notifications are generated from the same local
+data and scheduled with the system `UserNotifications` framework for the next seven days; the toggle and
+next-reminder time stay on your Mac, and nothing is uploaded.
 
 ## Keywords
 

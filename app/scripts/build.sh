@@ -55,6 +55,9 @@ codesign --verify --deep --strict --verbose=2 "$OUT_DIR/$APP_NAME"
 echo "==> 无头自检"
 "$OUT_DIR/$APP_NAME/Contents/MacOS/DailyFortune" --selftest
 
+echo "==> 通知自检"
+"$OUT_DIR/$APP_NAME/Contents/MacOS/DailyFortune" --notify-selftest
+
 echo "==> 渲染预览"
 "$SCRIPT_DIR/render_previews.sh"
 

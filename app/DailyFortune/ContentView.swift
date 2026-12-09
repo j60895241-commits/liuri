@@ -5,6 +5,7 @@ struct ContentView: View {
     let data: FortuneAppData
     var scrollable: Bool = true
     @ObservedObject var feedback: FeedbackStore = .shared
+    @ObservedObject var notifications: NotificationScheduler = .shared
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date()
@@ -41,21 +42,33 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.dark)
+        // 首次启动请求通知权限，并预排未来 7 天；预览实例会自动跳过。
+        .task {
+            await notifications.start()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 now = Date()
+                Task { await notifications.refresh() }
             }
         }
         // 按本机时间主动换日：每分钟对齐一次，跨过 00:00 自动切到新的一天。
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
+            let previousKey = FortuneDate.key(from: now)
             now = Date()
+            // 换日时重排通知，保证「今日 / 明日预告」始终跟着本机日期走。
+            if FortuneDate.key(from: now) != previousKey {
+                Task { await notifications.refresh() }
+            }
         }
         // 系统改时间 / 换时区时立即刷新。
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemClockDidChange)) { _ in
             now = Date()
+            Task { await notifications.refresh() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
             now = Date()
+            Task { await notifications.refresh() }
         }
         .sheet(item: $selectedDay) { day in
             DayDetailSheet(day: day, data: data)
@@ -503,6 +516,7 @@ struct ContentView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 4) {
+            notificationRow
             HStack(spacing: 5) {
                 Circle()
                     .fill(accent)
@@ -526,6 +540,55 @@ struct ContentView: View {
                 .foregroundStyle(FortuneTheme.textFaint)
         }
         .padding(.horizontal, 2)
+    }
+
+    /// 页脚通知开关 + 下一次提醒时间；被系统拒绝时给一个跳转入口。
+    private var notificationRow: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "bell.badge")
+                .font(.system(size: 8, weight: .semibold))
+                .foregroundStyle(FortuneTheme.teal.opacity(0.9))
+
+            Text("通知")
+                .font(.fortune(8, weight: .semibold))
+                .foregroundStyle(FortuneTheme.textSecondary)
+
+            Toggle("", isOn: notificationBinding)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .tint(FortuneTheme.teal)
+                .help("每天 09:00 推送今日与明日运势（本机生成）")
+
+            Text(notifications.statusText)
+                .font(.fortune(7.5))
+                .foregroundStyle(notifications.needsSystemSettings ? FortuneTheme.goldSoft : FortuneTheme.textDim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .help("未来 7 天已预排 \(notifications.plannedCount) 条")
+
+            Spacer(minLength: 2)
+
+            if notifications.needsSystemSettings {
+                Button("去系统设置开启") {
+                    notifications.openSystemNotificationSettings()
+                }
+                .font(.fortune(7.5, weight: .semibold))
+                .foregroundStyle(FortuneTheme.teal)
+                .buttonStyle(.plain)
+                .help("打开系统设置 → 通知 → 流日")
+            }
+        }
+        .padding(.horizontal, 2)
+    }
+
+    private var notificationBinding: Binding<Bool> {
+        Binding(
+            get: { notifications.isEnabled },
+            set: { enabled in
+                Task { await notifications.setEnabled(enabled) }
+            }
+        )
     }
 }
 

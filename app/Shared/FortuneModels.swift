@@ -28,6 +28,11 @@ enum FortuneDate {
     }
 
     static func key(from date: Date) -> String {
+        key(from: date, calendar: calendar)
+    }
+
+    /// 指定日历（用于自检里的固定时区）换算日期键。
+    static func key(from date: Date, calendar: Calendar) -> String {
         let components = calendar.dateComponents([.year, .month, .day], from: date)
         return String(
             format: "%04d-%02d-%02d",
@@ -84,6 +89,9 @@ struct FortuneDay: Codable, Identifiable, Hashable {
     var useGodState: String? = nil
     /// 日支藏干；旧数据没有该字段时为 nil。
     var hidden: [FortuneHidden]? = nil
+    /// 日支与原局 / 流月 / 流年的刑冲合害标签，如「辰戌冲」「辰酉合·月令」。
+    /// 通知用它识别「库动日」；旧数据没有该字段时为 nil。
+    var relations: [String]? = nil
 
     var id: String { date }
 
@@ -92,6 +100,7 @@ struct FortuneDay: Codable, Identifiable, Hashable {
         case monthGz = "month_gz"
         case useGodState = "use_god_state"
         case hidden
+        case relations = "branch_relations"
     }
 
     var monthNumber: Int { FortuneDate.month(of: date) ?? 0 }

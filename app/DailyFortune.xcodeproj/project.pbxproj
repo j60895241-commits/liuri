@@ -28,6 +28,7 @@
 		C10000000000000000000013 /* DayDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* DayDetailView.swift */; };
 		C10000000000000000000014 /* FeedbackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* FeedbackStore.swift */; };
 		C10000000000000000000015 /* FeedbackViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* FeedbackViews.swift */; };
+		C10000000000000000000016 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000018 /* NotificationScheduler.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -78,6 +79,7 @@
 		B10000000000000000000015 /* DayDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayDetailView.swift; sourceTree = "<group>"; };
 		B10000000000000000000016 /* FeedbackStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackStore.swift; sourceTree = "<group>"; };
 		B10000000000000000000017 /* FeedbackViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackViews.swift; sourceTree = "<group>"; };
+		B10000000000000000000018 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +127,7 @@
 				B10000000000000000000015 /* DayDetailView.swift */,
 				B10000000000000000000016 /* FeedbackStore.swift */,
 				B10000000000000000000017 /* FeedbackViews.swift */,
+				B10000000000000000000018 /* NotificationScheduler.swift */,
 				B10000000000000000000005 /* DailyFortuneAppData.swift */,
 				A10000000000000000000006 /* Resources */,
 				B1000000000000000000000B /* Assets.xcassets */,
@@ -288,6 +291,7 @@
 				C10000000000000000000013 /* DayDetailView.swift in Sources */,
 				C10000000000000000000014 /* FeedbackStore.swift in Sources */,
 				C10000000000000000000015 /* FeedbackViews.swift in Sources */,
+				C10000000000000000000016 /* NotificationScheduler.swift in Sources */,
 				C10000000000000000000005 /* DailyFortuneAppData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
