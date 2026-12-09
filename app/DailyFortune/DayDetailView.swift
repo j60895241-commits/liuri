@@ -335,6 +335,8 @@ struct DayDetailView: View {
                                 )
                         }
 
+                        UseGodTag(state: day.useGodState, compact: true)
+
                         Text(day.level)
                             .font(.fortune(8.5, weight: .semibold))
                             .foregroundStyle(accent)

@@ -28,27 +28,35 @@ TEN_GROUP = {'比肩': '比劫', '劫财': '比劫', '食神': '食伤', '伤官
              '偏财': '财', '正财': '财', '七杀': '官杀', '正官': '官杀',
              '偏印': '印', '正印': '印'}
 
-# 日支调候：先按“喜 / 忌 / 中性”定方向，再按十神组定量级（与原口径同量级）。
-BRANCH_MAG = {'财': 0.3, '食伤': 0.2, '印': 0.4, '比劫': 0.3, '官杀': 0.1}
+# v3 五档：用神 use > 喜神 favor > 忌神 avoid > 仇神 chou > 中性 neutral。
+# 用神按整表最高一档计（日支 +0.45，约 1.5 倍喜神的常见量级），保证用神始终强于同表喜神；
+# 仇神约为忌神的一半，避免过度惩罚。未配置 use_god / chou 时行为与 v2 一致。
+BRANCH_MAG = {'财': 0.3, '食伤': 0.2, '印': 0.4, '比劫': 0.3, '官杀': 0.1}          # 喜神
+BRANCH_USE_MAG = 0.45                                                               # 用神
+BRANCH_CHOU_MAG = {'财': 0.15, '食伤': 0.10, '印': 0.20, '比劫': 0.15, '官杀': 0.05}  # 仇神约 0.5x
 BRANCH_NEUTRAL = -0.1
 
-# 流年干微调：喜神方向为正，忌神方向为负，量级 0.05~0.10。
+# 流年干微调：用神 > 喜神 > 忌神 > 仇神。
+STEM_ADJ_USE = 0.15
 STEM_ADJ_FAVOR = {'财': 0.10, '食伤': 0.05, '印': 0.05, '官杀': 0.05, '比劫': 0.05}
 STEM_ADJ_AVOID = {'财': -0.10, '食伤': -0.05, '印': -0.10, '官杀': -0.05, '比劫': -0.05}
+STEM_ADJ_CHOU = {'财': -0.05, '食伤': -0.03, '印': -0.05, '官杀': -0.03, '比劫': -0.03}
 # 中性五行：正官留 0，七杀与比劫略偏保守。
 STEM_ADJ_NEUTRAL = {'财': 0.0, '食伤': 0.0, '印': 0.0, '官杀': 0.0, '比劫': -0.05}
 
 # 流年支微调：量级约为日支调候的一半。
 YEAR_BRANCH_MAG = {'财': 0.20, '食伤': 0.05, '印': 0.20, '比劫': 0.15, '官杀': 0.05}
+YEAR_BRANCH_USE = 0.30
+YEAR_BRANCH_CHOU = {'财': 0.10, '食伤': 0.03, '印': 0.10, '比劫': 0.08, '官杀': 0.03}
 YEAR_BRANCH_NEUTRAL = -0.05
 
-# 三合 / 三会成局的加减，符号仍由喜忌决定。
-SANHE_ADJ = {'favor': 0.9, 'avoid': -1.0, 'neutral': -0.3}
-SANHUI_ADJ = {'favor': 0.5, 'avoid': -0.8, 'neutral': -0.3}
-MONTH_SANHE_ADJ = {'favor': 0.15, 'avoid': -0.15, 'neutral': -0.10}
-MONTH_SANHUI_ADJ = {'favor': 0.10, 'avoid': -0.10, 'neutral': -0.10}
-HALF_ADJ = {'favor': 0.20, 'avoid': -0.20, 'neutral': -0.05}
-LIUHE_ADJ = {'favor': 0.20, 'avoid': -0.10, 'neutral': 0.05}
+# 三合 / 三会成局的加减，符号由五档决定。
+SANHE_ADJ = {'use': 1.35, 'favor': 0.9, 'avoid': -1.0, 'chou': -0.6, 'neutral': -0.3}
+SANHUI_ADJ = {'use': 0.75, 'favor': 0.5, 'avoid': -0.8, 'chou': -0.5, 'neutral': -0.3}
+MONTH_SANHE_ADJ = {'use': 0.23, 'favor': 0.15, 'avoid': -0.15, 'chou': -0.09, 'neutral': -0.10}
+MONTH_SANHUI_ADJ = {'use': 0.15, 'favor': 0.10, 'avoid': -0.10, 'chou': -0.06, 'neutral': -0.10}
+HALF_ADJ = {'use': 0.30, 'favor': 0.20, 'avoid': -0.20, 'chou': -0.12, 'neutral': -0.05}
+LIUHE_ADJ = {'use': 0.30, 'favor': 0.20, 'avoid': -0.10, 'chou': -0.06, 'neutral': 0.05}
 # 六合化出的中性五行里，木气偏活、土气偏滞。
 LIUHE_NEUTRAL_NEGATIVE = {'土'}
 
@@ -95,6 +103,17 @@ def _elements(values):
     return out
 
 
+def _single_element(value, field):
+    """可选的单个五行：空值返回 None，写法仍按 `_elements` 的规则校验。"""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    _elements([text])
+    return text
+
+
 class Profile(object):
     """把 bazi_profile.json 解析成引擎直接可用的结构。"""
 
@@ -120,10 +139,13 @@ class Profile(object):
         self.day_elem = GAN_ELEM[dm_stem]
         self.day_yang = GAN.index(dm_stem) % 2 == 0
 
+        # v3 可选字段：缺省时不报错，直接回退到 v2 的 favor / avoid 两档。
+        self.use_god = _single_element(data.get('use_god'), 'use_god')
         self.favor = _elements(data.get('favor'))
         self.avoid = _elements(data.get('avoid'))
-        if not self.favor and not self.avoid:
-            raise SystemExit('命盘配置至少需要 favor / avoid 之一，用于推导调候与喜忌')
+        self.chou = _elements(data.get('chou'))
+        if not (self.use_god or self.favor or self.avoid or self.chou):
+            raise SystemExit('命盘配置至少需要 use_god / favor / avoid / chou 之一，用于推导调候与喜忌')
 
         # 四柱地支（按年 / 月 / 日 / 时顺序），同一地支重复时保留首次位置。
         self.branches = []
@@ -170,47 +192,42 @@ class Profile(object):
         return '印'
 
     def stem_stance(self, stem):
-        el = GAN_ELEM[stem]
-        if el in self.favor:
-            return 'favor'
-        if el in self.avoid:
-            return 'avoid'
-        return 'neutral'
+        return self.elem_stance(GAN_ELEM[stem])
 
     def elem_stance(self, el):
-        """五行相对喜忌的立场；土区分“燥土 / 湿土”。el 可以是 '土' / '燥土' / '湿土'。"""
+        """五行相对五档的立场；土区分“燥土 / 湿土”。
+
+        优先级：use > favor > avoid > chou > neutral。use_god / chou
+        缺省时只会返回 favor / avoid / neutral，与 v2 完全一致。
+        """
+        el = str(el).strip()
         if el in ('燥土', '湿土'):
-            if el in self.favor:
-                return 'favor'
-            if el in self.avoid:
-                return 'avoid'
-            el = '土'
-        if el in self.favor:
+            candidates = (el, '土')
+        else:
+            candidates = (el,)
+        if self.use_god in candidates:
+            return 'use'
+        if any(c in self.favor for c in candidates):
             return 'favor'
-        if el in self.avoid:
+        if any(c in self.avoid for c in candidates):
             return 'avoid'
+        if any(c in self.chou for c in candidates):
+            return 'chou'
         return 'neutral'
 
     def branch_stance(self, branch):
         el = EL[branch]
-        if el != '土':
-            return self.elem_stance(el)
-        if branch in DRY_EARTH:
-            if '燥土' in self.favor or '土' in self.favor:
-                return 'favor'
-            if '燥土' in self.avoid or '土' in self.avoid:
-                return 'avoid'
-            return 'neutral'
-        # 湿土
-        if '土' in self.favor:
-            return 'favor'
-        if '土' in self.avoid:
-            return 'avoid'
-        return 'neutral'
+        if el == '土':
+            return self.elem_stance('燥土' if branch in DRY_EARTH else '湿土')
+        return self.elem_stance(el)
 
     def branch_adj(self, branch):
         group = self.elem_group(EL[branch])
         stance = self.branch_stance(branch)
+        if stance == 'use':
+            return BRANCH_USE_MAG
+        if stance == 'chou':
+            return -BRANCH_CHOU_MAG[group]
         if stance == 'neutral':
             return BRANCH_NEUTRAL
         mag = BRANCH_MAG[group]
@@ -220,10 +237,14 @@ class Profile(object):
         ten = self.ten_god_of(stem)
         group = self.group_of(ten)
         stance = self.stem_stance(stem)
+        if stance == 'use':
+            return STEM_ADJ_USE
         if stance == 'favor':
             return STEM_ADJ_FAVOR[group]
         if stance == 'avoid':
             return STEM_ADJ_AVOID[group]
+        if stance == 'chou':
+            return STEM_ADJ_CHOU[group]
         if group == '官杀' and ten == '七杀':
             return -0.05
         return STEM_ADJ_NEUTRAL[group]
@@ -231,6 +252,10 @@ class Profile(object):
     def year_branch_adj(self, branch):
         group = self.elem_group(EL[branch])
         stance = self.branch_stance(branch)
+        if stance == 'use':
+            return YEAR_BRANCH_USE
+        if stance == 'chou':
+            return -YEAR_BRANCH_CHOU[group]
         if stance == 'neutral':
             return YEAR_BRANCH_NEUTRAL
         mag = YEAR_BRANCH_MAG[group]
@@ -335,20 +360,28 @@ class Profile(object):
         return ''
 
     def luck_adjust(self, name):
-        """大运地支主导十年走势：喜支给 +0.05，忌支给 −0.03，中性看天干。"""
+        """大运地支主导十年走势：用支 +0.08、喜支 +0.05、忌支 −0.03、仇支 −0.02，中性看天干。"""
         gz = self.luck_cycle_ganzhi(name)
         if len(gz) != 2:
             return 0.0
         branch_stance = self.branch_stance(gz[1])
+        if branch_stance == 'use':
+            return 0.08
         if branch_stance == 'favor':
             return 0.05
         if branch_stance == 'avoid':
             return -0.03
+        if branch_stance == 'chou':
+            return -0.02
         stem_stance = self.stem_stance(gz[0])
+        if stem_stance == 'use':
+            return 0.045
         if stem_stance == 'favor':
             return 0.03
         if stem_stance == 'avoid':
             return -0.03
+        if stem_stance == 'chou':
+            return -0.02
         return 0.0
 
 

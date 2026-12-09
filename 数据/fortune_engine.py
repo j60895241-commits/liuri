@@ -243,12 +243,16 @@ ADV = {
 
 
 def element_phrase(element):
-    """按喜忌描述某个五行成势的吉凶（不写死具体五行）。"""
+    """按五档描述某个五行成势的吉凶（不写死具体五行）。"""
     stance = PROFILE.elem_stance(element)
+    if stance == 'use':
+        return f'{element}气为用神，最合命局，宜借势把关键的事推进。'
     if stance == 'favor':
         return f'{element}气成势，正合喜用，宜借力推进。'
     if stance == 'avoid':
         return f'{element}气偏旺，正犯忌讳，宜收敛守成。'
+    if stance == 'chou':
+        return f'{element}气为仇神，易生牵制，按节奏走、别硬推。'
     return f'{element}气成形，事情被推着走，按节奏来。'
 
 
@@ -270,6 +274,38 @@ def advice_of(stem, rels):
     if '伏吟' in j:
         t += ' 伏吟，旧事叠加，宜稳守。'
     return t
+
+
+def _branch_taken(rels, branch):
+    """用神地支是否被冲走或六合走；三合 / 三会成局不算“合走”。"""
+    for r in rels:
+        if branch not in r:
+            continue
+        if '冲' in r:
+            return True
+        if r.endswith('合') or r.endswith('合·月令') or r.endswith('合·流年'):
+            return True
+    return False
+
+
+def use_god_state(stem, branch, rels):
+    """当日用神状态：到位 / 受制 / 平；未配置 use_god 时返回空串，App 不显示标签。"""
+    if not PROFILE.use_god:
+        return ''
+    stem_stance = PROFILE.stem_stance(stem)
+    branch_stance = PROFILE.branch_stance(branch)
+
+    # 用神出现在日干/日支，且没有被冲合走、也没有被忌神当值压住。
+    branch_ok = branch_stance == 'use' and not _branch_taken(rels, branch) and stem_stance != 'avoid'
+    stem_ok = stem_stance == 'use' and branch_stance != 'avoid'
+    if branch_ok or stem_ok:
+        return '到位'
+    # 用神出现过但被冲合，或日干/日支是忌神，都算受制。
+    if branch_stance == 'use' or stem_stance == 'use':
+        return '受制'
+    if stem_stance == 'avoid' or branch_stance == 'avoid':
+        return '受制'
+    return '平'
 
 
 def score_day(d):
@@ -302,7 +338,8 @@ def score_day(d):
     return dict(date=d.isoformat(), weekday='星期' + '一二三四五六日'[d.weekday()],
                 year_gz=ygz, month_gz=mgz, ganzhi=p, stem_ten_god=ten_god(stem), branch_relations=rels,
                 interaction=f'{ten_god(stem)}坐{branch}（{"、".join(rels) if rels else "无特殊刑冲"}）',
-                level=level_of(s), score=s, tag=ten_god(stem), advice=advice_of(stem, rels))
+                level=level_of(s), score=s, tag=ten_god(stem), use_god_state=use_god_state(stem, branch, rels),
+                advice=advice_of(stem, rels))
 
 
 def build(start, end):

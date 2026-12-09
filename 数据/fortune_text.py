@@ -40,12 +40,16 @@ def pick(date, n, salt=""):
 
 
 def element_line(element, favor, avoid, neutral):
-    """按喜忌在“喜 / 忌 / 中性”三套措辞里选一句。"""
+    """按五档在“用 / 喜 / 忌 / 仇 / 中性”措辞里选一句。"""
     stance = fe.PROFILE.elem_stance(element)
+    if stance == 'use':
+        return f"{element}气为用神，最合命局，适合借势推进"
     if stance == 'favor':
         return favor
     if stance == 'avoid':
         return avoid
+    if stance == 'chou':
+        return f"{element}气为仇神，略有牵制，别硬推"
     return neutral
 
 
@@ -118,10 +122,14 @@ ORGAN = {'木': '肝胆与筋骨', '火': '心血管、睡眠与眼睛', '土': 
 def health(day_branch, rels):
     el = bp.EL[day_branch]
     stance = fe.PROFILE.branch_stance(day_branch)
+    if stance == 'use':
+        return f"{el}气为用神，状态最顺，{ORGAN[el]}仍要保养"
     if stance == 'avoid':
         return f"{el}气偏旺且为忌，留意{ORGAN[el]}，少透支"
     if stance == 'favor':
         return f"{el}气为喜，状态相对顺，{ORGAN[el]}仍要保养"
+    if stance == 'chou':
+        return f"{el}气为仇神，略有牵制，留意{ORGAN[el]}"
     if any(r.endswith('冲') or r.endswith('害') for r in rels):
         return "奔波应酬偏多，注意颈肩和肠胃"
     return "状态平稳，别熬夜就行"
@@ -181,10 +189,14 @@ def month_detail(mgz, rels, avg, level, good, bad):
     else:
         s += "节奏平稳，按既定计划推进即可，注意作息与账目。"
     stance = fe.PROFILE.branch_stance(br)
-    if stance == 'avoid':
+    if stance == 'use':
+        s += "当月地支为用神，是相对最顺手的时候。"
+    elif stance == 'avoid':
         s += "当月地支为忌，多留意作息与节奏，别硬撑。"
     elif stance == 'favor':
         s += "当月地支为喜，是相对顺手的时候。"
+    elif stance == 'chou':
+        s += "当月地支为仇神，略有牵制，按节奏来。"
     return s
 
 
@@ -290,16 +302,24 @@ def _money(d):
     extra = []
     mz = mgz[1]
     m_stance = fe.PROFILE.branch_stance(mz)
-    if m_stance == 'favor':
+    if m_stance == 'use':
+        extra.append("流月%s气为用神，财路和现金流最顺" % bp.EL[mz])
+    elif m_stance == 'favor':
         extra.append("流月%s气为喜，财路和现金流相对活络" % bp.EL[mz])
     elif m_stance == 'avoid':
         extra.append("流月%s气为忌，耗财和冲动消费要防" % bp.EL[mz])
+    elif m_stance == 'chou':
+        extra.append("流月%s气为仇神，开销上多留一道手" % bp.EL[mz])
     yz = ygz[1]
     y_stance = fe.PROFILE.branch_stance(yz)
-    if y_stance == 'favor':
+    if y_stance == 'use':
+        extra.append("流年%s气为用神，适合把资源往回收" % bp.EL[yz])
+    elif y_stance == 'favor':
         extra.append("流年%s气为喜，适合把资源往回收" % bp.EL[yz])
     elif y_stance == 'avoid':
         extra.append("流年%s气为忌，回款节奏可能偏慢" % bp.EL[yz])
+    elif y_stance == 'chou':
+        extra.append("流年%s气为仇神，回款别催得太急" % bp.EL[yz])
     if extra:
         s += "；".join(extra) + "。"
     return s
@@ -310,20 +330,28 @@ def _health(d):
     el = bp.EL[br]
     rels = d['branch_relations']
     stance = fe.PROFILE.branch_stance(br)
-    if stance == 'avoid':
+    if stance == 'use':
+        s = "日支%s属%s且为用神，状态最顺，%s仍别透支。" % (br, el, ORGAN[el])
+    elif stance == 'avoid':
         s = "日支%s属%s且为忌，今天多留意%s。" % (br, el, ORGAN[el])
     elif stance == 'favor':
         s = "日支%s属%s且为喜，状态相对顺，%s仍别透支。" % (br, el, ORGAN[el])
+    elif stance == 'chou':
+        s = "日支%s属%s且为仇神，稍有牵制，留意%s。" % (br, el, ORGAN[el])
     else:
         s = "日支%s属%s，今天多留意%s。" % (br, el, ORGAN[el])
     if any(r.endswith('冲') or r.endswith('刑') or r.endswith('害') for r in rels):
         s += "有冲刑，奔波与筋骨劳损要当心，别硬扛。"
     yz = d['year_gz'][1]
     y_stance = fe.PROFILE.branch_stance(yz)
-    if y_stance == 'avoid':
+    if y_stance == 'use':
+        s += "流年%s气为用神，身体状态最稳，仍注意别过度消耗。" % bp.EL[yz]
+    elif y_stance == 'avoid':
         s += "流年%s气为忌，作息和情绪都容易上头，少熬夜。" % bp.EL[yz]
     elif y_stance == 'favor':
         s += "流年%s气为喜，身体状态相对稳，注意别过度消耗。" % bp.EL[yz]
+    elif y_stance == 'chou':
+        s += "流年%s气为仇神，作息上多留一点余量。" % bp.EL[yz]
     return s
 
 
@@ -372,12 +400,25 @@ def month_dimensions(mgz, rels, level):
         '正财': '收入与资源主动靠近，注意留存',
     }[ten]
     stance = fe.PROFILE.branch_stance(mz)
-    money = "财路偏旺" if stance == 'favor' else ("偏紧、宜控支出" if stance == 'avoid' else "收支平稳")
+    if stance == 'use':
+        money = "财路最顺"
+    elif stance == 'favor':
+        money = "财路偏旺"
+    elif stance == 'avoid':
+        money = "偏紧、宜控支出"
+    elif stance == 'chou':
+        money = "略有牵制、宜控支出"
+    else:
+        money = "收支平稳"
     el = bp.EL[mz]
-    if stance == 'avoid':
+    if stance == 'use':
+        health = "%s气为用神，状态最顺，%s仍要保养" % (el, ORGAN[el])
+    elif stance == 'avoid':
         health = "%s气为忌，留意%s" % (el, ORGAN[el])
     elif stance == 'favor':
         health = "%s气为喜，状态相对稳，%s仍要保养" % (el, ORGAN[el])
+    elif stance == 'chou':
+        health = "%s气为仇神，稍有牵制，留意%s" % (el, ORGAN[el])
     else:
         health = "作息规律即可"
     love = "有人主动靠近，适合沟通" if any('合' in r for r in rels) else (

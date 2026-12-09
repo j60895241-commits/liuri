@@ -17,7 +17,7 @@ DATA_DIR = ROOT / "数据"
 APP_RES = ROOT / "app" / "DailyFortune" / "Resources"
 WIDGET_RES = ROOT / "app" / "DailyFortuneWidget" / "Resources"
 
-DAY_FIELDS = ("date", "ganzhi", "score", "level", "tag", "month_gz")
+DAY_FIELDS = ("date", "ganzhi", "score", "level", "tag", "month_gz", "use_god_state")
 DIMENSION_FIELDS = ("career", "money", "health", "love")
 
 

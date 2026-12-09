@@ -12,6 +12,9 @@ struct DailyFortuneApp: App {
             print("days=\(data.days.count) months=\(data.months.count) years=\(data.years.count) advice=\(data.advice.count) dimensions=\(data.dimensions.count)")
             if let today {
                 print("today=\(today.date) ganzhi=\(today.ganzhi) score=\(today.score) level=\(today.level) tag=\(today.tag)")
+                print("todayUseGod=\(today.useGodLabel ?? "-")")
+                let useGodStates = Set(data.days.compactMap { $0.useGodState }.filter { !$0.isEmpty })
+                print("useGodStates=\(useGodStates.sorted().joined(separator: ","))")
                 let upcoming = data.upcoming(after: today, count: 7)
                 print("week=\(upcoming.count) first=\(upcoming.first?.date ?? "-") last=\(upcoming.last?.date ?? "-") trend=\(FortuneTrend.headline(upcoming))")
 

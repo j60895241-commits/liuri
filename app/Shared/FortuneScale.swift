@@ -62,6 +62,51 @@ enum FortuneBand: Int, CaseIterable, Hashable {
     }
 }
 
+// MARK: - 用神状态
+
+/// v3 用神三态：到位 / 受制 / 平。只负责展示文案与配色，缺省时不显示。
+enum FortuneUseGod {
+    static func label(for state: String?) -> String? {
+        guard let raw = state?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return nil
+        }
+        switch raw {
+        case "到位": return "用神到位"
+        case "受制": return "用神受制"
+        case "平": return "用神平"
+        default: return raw
+        }
+    }
+
+    static func tint(for state: String?) -> Color {
+        switch state?.trimmingCharacters(in: .whitespacesAndNewlines) {
+        case "到位": return FortuneTheme.teal
+        case "受制": return FortuneTheme.goldSoft
+        default: return FortuneTheme.textSecondary
+        }
+    }
+}
+
+/// 与十神 tag 同款的小标签，只用于展示「用神到位 / 受制 / 平」。
+struct UseGodTag: View {
+    let state: String?
+    var compact: Bool = false
+
+    var body: some View {
+        if let label = FortuneUseGod.label(for: state) {
+            let tint = FortuneUseGod.tint(for: state)
+            Text(label)
+                .font(.fortune(compact ? 7.5 : 8.5, weight: .semibold))
+                .foregroundStyle(tint)
+                .padding(.horizontal, 6)
+                .padding(.vertical, compact ? 1.5 : 2)
+                .background(Capsule().fill(tint.opacity(0.12)))
+                .overlay(Capsule().strokeBorder(tint.opacity(0.35), lineWidth: 0.6))
+                .lineLimit(1)
+        }
+    }
+}
+
 enum FortuneScale {
     /// 评分刻度固定为 1.0–5.0。
     static let low = 1.0

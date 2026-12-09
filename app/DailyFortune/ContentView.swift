@@ -142,6 +142,7 @@ struct ContentView: View {
                                         Capsule().strokeBorder(FortuneTheme.gold.opacity(0.35), lineWidth: 0.6)
                                     )
                             }
+                            UseGodTag(state: today?.useGodState)
                             Text("流月 \(today?.monthGz ?? "—")")
                                 .font(.fortune(8.5, weight: .medium))
                                 .foregroundStyle(FortuneTheme.teal.opacity(0.95))

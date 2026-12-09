@@ -69,12 +69,15 @@ struct FortuneDay: Codable, Identifiable, Hashable {
     let level: String
     let tag: String
     let monthGz: String
+    /// v3：当日用神状态（到位 / 受制 / 平）。旧数据或未配置用神时为空。
+    var useGodState: String? = nil
 
     var id: String { date }
 
     enum CodingKeys: String, CodingKey {
         case date, ganzhi, score, level, tag
         case monthGz = "month_gz"
+        case useGodState = "use_god_state"
     }
 
     var monthNumber: Int { FortuneDate.month(of: date) ?? 0 }
@@ -86,6 +89,9 @@ struct FortuneDay: Codable, Identifiable, Hashable {
     var shortDateLabel: String { "\(monthNumber)/\(dayNumber)" }
     var dateLabel: String { "\(monthNumber)月\(dayNumber)日 · \(weekdayLabel)" }
     var scoreText: String { String(format: "%.1f", score) }
+
+    /// 「用神到位 / 用神受制 / 用神平」；旧数据或未配置用神时为 nil。
+    var useGodLabel: String? { FortuneUseGod.label(for: useGodState) }
 }
 
 // MARK: - 数据加载（App 与 Widget 共用）
