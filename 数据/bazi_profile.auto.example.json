@@ -1,0 +1,12 @@
+{
+  "name": "示例（自动取用）",
+  "gender": "示例",
+  "pillars": { "year": "乙亥", "month": "丁亥", "day": "庚戌", "hour": "甲申" },
+  "day_master": "庚金",
+  "luck_cycles": [
+    { "name": "示例大运一", "range": "2020–2029" },
+    { "name": "示例大运二", "range": "2030–2039" }
+  ],
+  "luck_cycle_switch": "2030-01-01",
+  "notes": "自动取用示例：不写 use_god / favor / avoid / chou。build_all.py 会按“调候优先 + 扶抑校验”自动推荐，并写进生成数据的 _meta.use_god_source。"
+}

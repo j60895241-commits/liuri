@@ -24,6 +24,28 @@ DRY_EARTH = {'未', '戌'}   # 燥土
 WET_EARTH = {'辰', '丑'}   # 湿土
 STORAGE = {'辰', '戌', '丑', '未'}
 
+# 标准藏干（按本气 → 中气 → 余气排序）。子午卯酉四正只藏本气，四库藏三干。
+HIDDEN = {
+    '子': ('癸',),
+    '丑': ('己', '癸', '辛'),
+    '寅': ('甲', '丙', '戊'),
+    '卯': ('乙',),
+    '辰': ('戊', '乙', '癸'),
+    '巳': ('丙', '庚', '戊'),
+    '午': ('丁', '己'),
+    '未': ('己', '丁', '乙'),
+    '申': ('庚', '壬', '戊'),
+    '酉': ('辛',),
+    '戌': ('戊', '辛', '丁'),
+    '亥': ('壬', '甲'),
+}
+
+
+def hidden_stems(branch):
+    """地支藏干，按本气 → 中气 → 余气顺序返回元组。"""
+    return HIDDEN[branch]
+
+
 TEN_GROUP = {'比肩': '比劫', '劫财': '比劫', '食神': '食伤', '伤官': '食伤',
              '偏财': '财', '正财': '财', '七杀': '官杀', '正官': '官杀',
              '偏印': '印', '正印': '印'}
@@ -114,10 +136,33 @@ def _single_element(value, field):
     return text
 
 
+def auto_use_god(data):
+    """缺 `use_god` 时调用 `suggest_use_god` 自动取用。
+
+    显式写了 `use_god` 的配置一律以配置为准（v3 行为不变）；只补缺失字段，
+    已显式给出的 favor / avoid / chou 不会被覆盖。返回补全后的 data。
+    """
+    data = data if isinstance(data, dict) else {}
+    if not str(data.get('use_god') or '').strip():
+        import suggest_use_god as suggest
+        result = suggest.recommend(data)
+        data['use_god'] = result['use_god']
+        for key in ('favor', 'avoid', 'chou'):
+            if not data.get(key):
+                data[key] = result[key]
+        data['_use_god_source'] = 'auto'
+        data['_use_god_reason'] = result['reason']
+        data['_use_god_auto'] = result
+    else:
+        data.setdefault('_use_god_source', 'manual')
+    return data
+
+
 class Profile(object):
     """把 bazi_profile.json 解析成引擎直接可用的结构。"""
 
     def __init__(self, data, path=None):
+        data = auto_use_god(data)
         self.data = data
         self.path = path or profile_path()
         self.raw = data
@@ -141,6 +186,8 @@ class Profile(object):
 
         # v3 可选字段：缺省时不报错，直接回退到 v2 的 favor / avoid 两档。
         self.use_god = _single_element(data.get('use_god'), 'use_god')
+        self.use_god_source = str(data.get('_use_god_source') or 'manual')
+        self.use_god_reason = str(data.get('_use_god_reason') or '')
         self.favor = _elements(data.get('favor'))
         self.avoid = _elements(data.get('avoid'))
         self.chou = _elements(data.get('chou'))

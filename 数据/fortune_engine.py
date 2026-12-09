@@ -50,6 +50,11 @@ def ten_god(stem):
 
 TEN = {stem: ten_god(stem) for stem in GAN}
 
+
+def hidden_of(branch):
+    """日支藏干及其相对日主的十神，按本气 → 中气 → 余气排序。"""
+    return [{'stem': stem, 'ten_god': ten_god(stem)} for stem in bp.hidden_stems(branch)]
+
 # 原局里的忌神支（由 avoid 推导），用于“冲去忌神从轻”。
 JI = {b for b in ZHI if PROFILE.branch_stance(b) == 'avoid'}
 HE_ELEM = {frozenset(('子', '丑')): '土', frozenset(('寅', '亥')): '木', frozenset(('卯', '戌')): '火',
@@ -337,6 +342,7 @@ def score_day(d):
     s = max(1.0, min(5.0, round(s, 1)))
     return dict(date=d.isoformat(), weekday='星期' + '一二三四五六日'[d.weekday()],
                 year_gz=ygz, month_gz=mgz, ganzhi=p, stem_ten_god=ten_god(stem), branch_relations=rels,
+                hidden=hidden_of(branch),
                 interaction=f'{ten_god(stem)}坐{branch}（{"、".join(rels) if rels else "无特殊刑冲"}）',
                 level=level_of(s), score=s, tag=ten_god(stem), use_god_state=use_god_state(stem, branch, rels),
                 advice=advice_of(stem, rels))

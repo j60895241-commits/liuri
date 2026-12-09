@@ -62,6 +62,17 @@ enum FortuneDate {
 
 // MARK: - 流日
 
+/// 日支藏干及其相对日主的十神。
+struct FortuneHidden: Codable, Hashable {
+    let stem: String
+    let tenGod: String
+
+    enum CodingKeys: String, CodingKey {
+        case stem
+        case tenGod = "ten_god"
+    }
+}
+
 struct FortuneDay: Codable, Identifiable, Hashable {
     let date: String
     let ganzhi: String
@@ -71,6 +82,8 @@ struct FortuneDay: Codable, Identifiable, Hashable {
     let monthGz: String
     /// v3：当日用神状态（到位 / 受制 / 平）。旧数据或未配置用神时为空。
     var useGodState: String? = nil
+    /// 日支藏干；旧数据没有该字段时为 nil。
+    var hidden: [FortuneHidden]? = nil
 
     var id: String { date }
 
@@ -78,6 +91,7 @@ struct FortuneDay: Codable, Identifiable, Hashable {
         case date, ganzhi, score, level, tag
         case monthGz = "month_gz"
         case useGodState = "use_god_state"
+        case hidden
     }
 
     var monthNumber: Int { FortuneDate.month(of: date) ?? 0 }
@@ -92,6 +106,14 @@ struct FortuneDay: Codable, Identifiable, Hashable {
 
     /// 「用神到位 / 用神受制 / 用神平」；旧数据或未配置用神时为 nil。
     var useGodLabel: String? { FortuneUseGod.label(for: useGodState) }
+
+    /// 「戊乙癸（比肩/正官/正财）」；没有藏干数据时为空串。
+    var hiddenLabel: String {
+        guard let hidden, !hidden.isEmpty else { return "" }
+        let stems = hidden.map(\.stem).joined()
+        let gods = hidden.map(\.tenGod).joined(separator: "/")
+        return "\(stems)（\(gods)）"
+    }
 }
 
 // MARK: - 数据加载（App 与 Widget 共用）

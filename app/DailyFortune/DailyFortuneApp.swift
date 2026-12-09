@@ -13,6 +13,9 @@ struct DailyFortuneApp: App {
             if let today {
                 print("today=\(today.date) ganzhi=\(today.ganzhi) score=\(today.score) level=\(today.level) tag=\(today.tag)")
                 print("todayUseGod=\(today.useGodLabel ?? "-")")
+                print("todayHidden=\(today.hiddenLabel.isEmpty ? "-" : today.hiddenLabel)")
+                let missingHidden = data.days.filter { ($0.hidden?.isEmpty ?? true) }.count
+                print("hiddenCoverage missing=\(missingHidden) total=\(data.days.count)")
                 let useGodStates = Set(data.days.compactMap { $0.useGodState }.filter { !$0.isEmpty })
                 print("useGodStates=\(useGodStates.sorted().joined(separator: ","))")
                 let upcoming = data.upcoming(after: today, count: 7)
@@ -41,6 +44,7 @@ struct DailyFortuneApp: App {
                     data.advice(for: day) != nil
                         && data.dimensions(for: day) != nil
                         && data.month(for: day) != nil
+                        && !(day.hidden?.isEmpty ?? true)
                         && FortuneDate.date(from: day.date).flatMap { data.year(on: $0) } != nil
                 }
                 print("detailCoverage week=\(upcoming.count) complete=\(weekDetailComplete)")

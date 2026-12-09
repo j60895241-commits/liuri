@@ -453,6 +453,27 @@ def year_dimensions(ygz, rels, level):
     }
 
 
+def hidden_sentence(d):
+    """点出日支藏干里的财星 / 用神，例如「辰中藏癸，财星入库」。"""
+    branch = d['ganzhi'][1]
+    items = d.get('hidden') or fe.hidden_of(branch)
+    use_part = None
+    wealth_part = None
+    for item in items:
+        ten = item['ten_god']
+        group = group_of(ten)
+        if fe.PROFILE.stem_stance(item['stem']) == 'use':
+            use_part = f"{branch}中藏{item['stem']}，用神暗藏"
+        elif group == '财' and wealth_part is None:
+            where = '财星入库' if branch in bp.STORAGE else '财星暗藏'
+            wealth_part = f"{branch}中藏{item['stem']}，{where}"
+    parts = []
+    for part in (use_part, wealth_part):
+        if part and part not in parts:
+            parts.append(part)
+    return "；".join(parts[:2])
+
+
 def day_aura(d):
     ten = d['stem_ten_god']
     rels = d['branch_relations']
@@ -461,4 +482,7 @@ def day_aura(d):
     s = st + "。"
     if rs:
         s += "；".join(rs) + "。"
+    hs = hidden_sentence(d)
+    if hs:
+        s += hs + "。"
     return s

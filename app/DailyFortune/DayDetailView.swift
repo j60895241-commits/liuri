@@ -344,6 +344,14 @@ struct DayDetailView: View {
                             .padding(.vertical, 1.5)
                             .background(Capsule().fill(accent.opacity(0.12)))
                     }
+
+                    if !day.hiddenLabel.isEmpty {
+                        Text("藏干：\(day.hiddenLabel)")
+                            .font(.fortune(8.5, weight: .medium))
+                            .foregroundStyle(FortuneTheme.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
                 }
 
                 Spacer(minLength: 4)

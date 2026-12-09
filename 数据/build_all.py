@@ -60,8 +60,18 @@ def main():
     for _d in days:
         _d['advice'] = ft.day_aura(_d)
         _d['dimensions'] = ft.day_dimensions(_d)
-    write_json('daily_fortune_5y.json', days)
-    write_json('daily_fortune_data_v2.json', days[:62])
+
+    meta = {
+        'use_god_source': bp.PROFILE.use_god_source,
+        'use_god': bp.PROFILE.use_god or '',
+        'use_god_reason': bp.PROFILE.use_god_reason,
+        'use_god_auto': bp.PROFILE.data.get('_use_god_auto') or None,
+        'generated_at': datetime.datetime.now().isoformat(timespec='seconds'),
+        'window': {'start': START.isoformat(), 'end': END.isoformat(), 'days': len(days)},
+    }
+    # 元信息统一放在 `_meta`，业务数据仍在 days / months / years 下。
+    write_json('daily_fortune_5y.json', {'_meta': meta, 'days': days})
+    write_json('daily_fortune_data_v2.json', {'_meta': meta, 'days': days[:62]})
 
     months = {}
     years = {}
@@ -84,7 +94,7 @@ def main():
                                                  sum(1 for s in scs if s >= 4.5),
                                                  sum(1 for s in scs if s <= 2.0)),
                          dimensions=ft.month_dimensions(mgz, rels, fe.level_of(avg))))
-    write_json('monthly_fortune_5y.json', mrow)
+    write_json('monthly_fortune_5y.json', {'_meta': meta, 'months': mrow})
 
     yrow = []
     for ygz, xs in years.items():
@@ -101,9 +111,12 @@ def main():
         y['summary'] = ft.year_detail(ygz, rels, avg, fe.level_of(avg), y['good_count'], y['bad_count'], cyc, note)
         y['dimensions'] = ft.year_dimensions(ygz, rels, fe.level_of(avg))
         yrow.append(y)
-    write_json('yearly_fortune_5y.json', yrow)
+    write_json('yearly_fortune_5y.json', {'_meta': meta, 'years': yrow})
     print('days', len(days), 'months', len(mrow), 'years', len(yrow),
           'window', START.isoformat(), '~', END.isoformat())
+    print('use_god=%s use_god_source=%s' % (bp.PROFILE.use_god or '-', bp.PROFILE.use_god_source))
+    if bp.PROFILE.use_god_reason:
+        print('use_god_reason=%s' % bp.PROFILE.use_god_reason)
 
 
 if __name__ == '__main__':

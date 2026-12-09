@@ -17,13 +17,20 @@ DATA_DIR = ROOT / "数据"
 APP_RES = ROOT / "app" / "DailyFortune" / "Resources"
 WIDGET_RES = ROOT / "app" / "DailyFortuneWidget" / "Resources"
 
-DAY_FIELDS = ("date", "ganzhi", "score", "level", "tag", "month_gz", "use_god_state")
+DAY_FIELDS = ("date", "ganzhi", "score", "level", "tag", "month_gz", "use_god_state", "hidden")
 DIMENSION_FIELDS = ("career", "money", "health", "love")
 
 
 def read_json(name: str):
     with (DATA_DIR / name).open("r", encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def rows_of(payload, key: str):
+    """生成的 JSON 统一带 `_meta`；兼容旧版直接输出数组的格式。"""
+    if isinstance(payload, dict):
+        return payload.get(key, [])
+    return payload
 
 
 def write_json(path: Path, payload) -> None:
@@ -56,9 +63,9 @@ def level_for_average(score: float) -> str:
 
 
 def main() -> None:
-    daily = read_json("daily_fortune_5y.json")
-    monthly = read_json("monthly_fortune_5y.json")
-    yearly = read_json("yearly_fortune_5y.json")
+    daily = rows_of(read_json("daily_fortune_5y.json"), "days")
+    monthly = rows_of(read_json("monthly_fortune_5y.json"), "months")
+    yearly = rows_of(read_json("yearly_fortune_5y.json"), "years")
 
     slim_days = [{key: row[key] for key in DAY_FIELDS} for row in daily]
 

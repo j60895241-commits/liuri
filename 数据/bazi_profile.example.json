@@ -12,5 +12,5 @@
     { "name": "示例大运二", "range": "2030–2039" }
   ],
   "luck_cycle_switch": "2030-01-01",
-  "notes": "示例配置（1995-11-15 申时）：请把四柱、日主、喜忌、大运换成你自己的。use_god（用神）与 chou（仇神）为 v3 可选字段，省略时按 favor / avoid 两档回退。"
+  "notes": "示例配置（1995-11-15 申时）：请把四柱、日主、喜忌、大运换成你自己的。use_god（用神）、favor / avoid / chou 都可省略；省略 use_god 时按「调候优先 + 扶抑校验」自动推荐，显式写了则以配置为准（可参考 bazi_profile.auto.example.json）。"
 }
