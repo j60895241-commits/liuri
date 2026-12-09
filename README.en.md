@@ -30,6 +30,13 @@ Then right-click the desktop → Edit Widgets → search “流日” to add the
 
 ![app](docs/screenshots/preview_app.png)
 
+## Privacy
+
+Everything runs offline: no account, no analytics, no network requests. The in-app “accurate / inaccurate”
+feedback is stored only on your Mac at `~/Library/Application Support/Liuri/feedback.jsonl`; you can review
+or export it from the “反馈记录…” menu item and remove it by toggling the same button again. It is never
+uploaded and never committed to the repository.
+
 ## Keywords
 
 bazi, four pillars, chinese astrology, daily fortune, fortune telling, lunar calendar, ganzhi, ten gods, luck cycle, macOS app, swiftui, widgetkit, desktop widget, offline, privacy, open source

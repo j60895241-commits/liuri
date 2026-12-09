@@ -16,6 +16,8 @@ xcrun swiftc -O -parse-as-library \
     "$APP_DIR/DailyFortune/DailyFortuneAppData.swift" \
     "$APP_DIR/DailyFortune/ContentView.swift" \
     "$APP_DIR/DailyFortune/DayDetailView.swift" \
+    "$APP_DIR/DailyFortune/FeedbackStore.swift" \
+    "$APP_DIR/DailyFortune/FeedbackViews.swift" \
     "$APP_DIR/DailyFortuneWidget/WidgetViews.swift" \
     "$APP_DIR/Tools/RenderPreview/main.swift" \
     -o "$TOOL"

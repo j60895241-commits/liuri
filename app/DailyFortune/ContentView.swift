@@ -4,10 +4,12 @@ import Combine
 struct ContentView: View {
     let data: FortuneAppData
     var scrollable: Bool = true
+    @ObservedObject var feedback: FeedbackStore = .shared
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date()
     @State private var selectedDay: FortuneDay?
+    @State private var showFeedbackSheet = false
 
     private var today: FortuneDay? { data.day(on: now) }
     private var tomorrow: FortuneDay? { data.previewDay(after: today) }
@@ -57,6 +59,13 @@ struct ContentView: View {
         }
         .sheet(item: $selectedDay) { day in
             DayDetailSheet(day: day, data: data)
+        }
+        .sheet(isPresented: $showFeedbackSheet) {
+            FeedbackSheet(store: feedback)
+        }
+        // 菜单「反馈记录…」通过通知打开 sheet，避免把 App 级状态传进 Window。
+        .onReceive(NotificationCenter.default.publisher(for: .liuriShowFeedback)) { _ in
+            showFeedbackSheet = true
         }
     }
 
@@ -184,6 +193,8 @@ struct ContentView: View {
                             .foregroundStyle(FortuneTheme.teal.opacity(0.9))
                     }
                 }
+
+                FeedbackButtons(day: today, store: feedback)
             }
             .padding(13)
         }
@@ -499,6 +510,16 @@ struct ContentView: View {
                 Text("添加桌面小组件：右键桌面 → 编辑小组件 → 搜索「流日」")
                     .font(.fortune(8))
                     .foregroundStyle(FortuneTheme.textDim)
+                Spacer(minLength: 4)
+                Button {
+                    showFeedbackSheet = true
+                } label: {
+                    Text("反馈记录")
+                        .font(.fortune(8, weight: .semibold))
+                        .foregroundStyle(FortuneTheme.teal.opacity(0.9))
+                }
+                .buttonStyle(.plain)
+                .help("查看本机反馈记录")
             }
             Text("数据截至 2031-12-31 · 本机只读 · 无网络请求 · 仅供参考，不替代现实决策")
                 .font(.fortune(7.5))

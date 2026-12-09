@@ -22,9 +22,12 @@ jobs:
       - name: 自检
         run: ./输出/流日.app/Contents/MacOS/DailyFortune --selftest
 
+      - name: 反馈存储自检
+        run: ./输出/流日.app/Contents/MacOS/DailyFortune --feedback-selftest
+
       - name: 校验渲染产物
         run: |
-          for f in 输出/预览/preview_app.png 输出/预览/preview_small.png 输出/预览/preview_medium.png 输出/预览/preview_detail_sheet.png; do
+          for f in 输出/预览/preview_app.png 输出/预览/preview_feedback_sheet.png 输出/预览/preview_small.png 输出/预览/preview_medium.png 输出/预览/preview_detail_sheet.png; do
             test -s "$f" || { echo "missing $f"; exit 1; }
             w=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
             h=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')

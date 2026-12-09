@@ -11,9 +11,9 @@
 
 ## 截图
 
-| App 首页 | 小组件（小 / 中） | 单日详情 |
-|---|---|---|
-| ![app](docs/screenshots/preview_app.png) | ![small](docs/screenshots/preview_small.png) ![medium](docs/screenshots/preview_medium.png) | ![detail](docs/screenshots/preview_detail_sheet.png) |
+| App 首页 | 反馈记录 | 小组件（小 / 中） | 单日详情 |
+|---|---|---|---|
+| ![app](docs/screenshots/preview_app.png) | ![feedback](docs/screenshots/preview_feedback_sheet.png) | ![small](docs/screenshots/preview_small.png) ![medium](docs/screenshots/preview_medium.png) | ![detail](docs/screenshots/preview_detail_sheet.png) |
 
 ## 为什么用它（和常见「八字排盘 / 算命 App」的区别）
 
@@ -45,6 +45,7 @@
 - **未来 7 天走势**：折线图 + 逐日条目，一眼看出哪几天走高、哪几天走低；
 - **单日详情**：点任意一天回看——十神、四维全文、所属流月/流年；
 - **本月 / 本年概况**：月运、年运均分、发力日/避坑日、大运与流年；
+- **准 / 不准反馈**：今日卡片底部一键记录体感，本机 JSONL 存储，菜单「反馈记录…」查看最近 30 条并导出；
 - **桌面小组件**：小号（今日）、中号（一周走势）；
 - **按本机时间自动换日**（跨 00:00、改系统时间、换时区都会刷新）。
 
@@ -90,6 +91,7 @@ app/
 docs/
   ENGINE.md                  引擎说明（流日/流月/流年）
   SCORING.md                 评分口径与权重
+  FEEDBACK.md                准 / 不准反馈的存储、导出与校准方式
   PROMPT.md                  交给 AI 复刻同款插件的提示词
 ```
 
@@ -103,6 +105,7 @@ docs/
 ## 隐私
 
 - 不联网、不收集、不上报；
+- App 内的「准 / 不准」反馈只写入本机 `~/Library/Application Support/Liuri/feedback.jsonl`，可在菜单「反馈记录…」查看、导出或再点一次取消，不会上传，也不会进入仓库；
 - 四柱等命理参数只存在于 `数据/bazi_profile.json`（已在 `.gitignore`），不会被提交；
 - 分发构建产物时不要把 `数据/` 或 App 内的资源 JSON 一起发出去。
 

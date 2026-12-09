@@ -59,15 +59,64 @@ struct RenderPreview {
         )
         print("preview months=\(appData.months.count) years=\(appData.years.count) dimensions=\(appData.dimensions.count)")
 
+        // 预览用内存 store：不读写本机真实反馈，按钮保持未选中。
+        let previewFeedback = FeedbackStore(fileURL: nil)
+
         // App 预览按内容的实际高度出图：新增四维后窗口内是滚动内容，
         // 用 760 高会截断本月/本年卡，预览改为完整长图，宽仍保持窗口的 400。
-        let appHeight = max(760, measuredHeight(of: ContentView(data: appData, scrollable: false), width: 400))
+        let appHeight = max(760, measuredHeight(of: ContentView(data: appData, scrollable: false, feedback: previewFeedback), width: 400))
         print(String(format: "preview app height=%.1f", appHeight))
 
         render(
-            ContentView(data: appData, scrollable: false),
+            ContentView(data: appData, scrollable: false, feedback: previewFeedback),
             size: CGSize(width: 400, height: appHeight),
             to: out.appendingPathComponent("preview_app.png")
+        )
+
+        // 反馈记录 sheet 预览：以今天为锚点，倒推几天造几条只读样例。
+        // 干支按六十甲子逐日回退，保证列表里的日期与干支是对应的。
+        let feedbackSamples: [FeedbackEntry] = {
+            guard let todayDay = days.first(where: { $0.date == key }) ?? days.first,
+                  let todayDate = FortuneDate.date(from: todayDay.date) else { return [] }
+            let stems = Array("甲乙丙丁戊己庚辛壬癸")
+            let branches = Array("子丑寅卯辰巳午未申酉戌亥")
+            let tones: [(level: String, score: Double)] = [
+                ("顺遂", 4.2), ("平稳", 3.2), ("小顺", 3.6), ("需蓄力", 2.7), ("大顺", 4.6)
+            ]
+
+            func previousGanzhi(_ gz: String, steps: Int) -> String {
+                guard gz.count == 2,
+                      let stem = stems.firstIndex(of: gz.first!),
+                      let branch = branches.firstIndex(of: gz.last!) else { return gz }
+                let s = (stem - steps % 10 + 10) % 10
+                let b = (branch - steps % 12 + 12) % 12
+                return "\(stems[s])\(branches[b])"
+            }
+
+            return (0..<5).map { offset in
+                let date = Calendar(identifier: .gregorian)
+                    .date(byAdding: .day, value: -offset, to: todayDate) ?? todayDate
+                let tone = tones[offset % tones.count]
+                return FeedbackEntry(
+                    date: FortuneDate.key(from: date),
+                    ganzhi: offset == 0 ? todayDay.ganzhi : previousGanzhi(todayDay.ganzhi, steps: offset),
+                    level: tone.level,
+                    score: tone.score,
+                    useGodState: offset == 0 ? todayDay.useGodState : nil,
+                    verdict: offset % 3 == 2 ? FeedbackStore.verdictNo : FeedbackStore.verdictYes,
+                    createdAt: FeedbackEntry.iso.string(
+                        from: todayDate.addingTimeInterval(Double(3600 * (5 - offset)))
+                    )
+                )
+            }
+        }()
+        let feedbackPreviewStore = FeedbackStore(fileURL: nil, seed: feedbackSamples)
+        print("preview feedback samples=\(feedbackSamples.count)")
+
+        render(
+            FeedbackSheet(store: feedbackPreviewStore),
+            size: CGSize(width: 400, height: 560),
+            to: out.appendingPathComponent("preview_feedback_sheet.png")
         )
 
         // 单日详情预览：取明天；明天没有数据时退回本周任意一天，保证预览图始终可出。

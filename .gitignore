@@ -1,3 +1,6 @@
+# 本机反馈数据（只存本机，绝不入库）
+feedback.jsonl
+
 # 生成物
 数据/daily_fortune_5y.json
 数据/daily_fortune_data_v2.json
