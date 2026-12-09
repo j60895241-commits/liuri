@@ -1,0 +1,103 @@
+import Foundation
+
+// MARK: - 日期工具
+
+enum FortuneDate {
+    static let weekdayCharacters = ["日", "一", "二", "三", "四", "五", "六"]
+
+    static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "zh_CN")
+        calendar.timeZone = TimeZone.current
+        calendar.firstWeekday = 2
+        return calendar
+    }
+
+    static func date(from key: String) -> Date? {
+        let parts = key.split(separator: "-")
+        guard parts.count == 3,
+              let year = Int(parts[0]),
+              let month = Int(parts[1]),
+              let day = Int(parts[2]) else { return nil }
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = 12
+        return calendar.date(from: components)
+    }
+
+    static func key(from date: Date) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(
+            format: "%04d-%02d-%02d",
+            components.year ?? 1970,
+            components.month ?? 1,
+            components.day ?? 1
+        )
+    }
+
+    static func month(of key: String) -> Int? {
+        let parts = key.split(separator: "-")
+        guard parts.count >= 2 else { return nil }
+        return Int(parts[1])
+    }
+
+    static func day(of key: String) -> Int? {
+        let parts = key.split(separator: "-")
+        guard parts.count == 3 else { return nil }
+        return Int(parts[2])
+    }
+
+    static func weekdayIndex(of key: String) -> Int {
+        guard let date = date(from: key) else { return 0 }
+        let weekday = calendar.component(.weekday, from: date)
+        return min(max(weekday - 1, 0), 6)
+    }
+
+    static func startOfDay(_ date: Date) -> Date {
+        calendar.startOfDay(for: date)
+    }
+}
+
+// MARK: - 流日
+
+struct FortuneDay: Codable, Identifiable, Hashable {
+    let date: String
+    let ganzhi: String
+    let score: Double
+    let level: String
+    let tag: String
+    let monthGz: String
+
+    var id: String { date }
+
+    enum CodingKeys: String, CodingKey {
+        case date, ganzhi, score, level, tag
+        case monthGz = "month_gz"
+    }
+
+    var monthNumber: Int { FortuneDate.month(of: date) ?? 0 }
+    var dayNumber: Int { FortuneDate.day(of: date) ?? 0 }
+    var weekdayIndex: Int { FortuneDate.weekdayIndex(of: date) }
+    var weekdayLabel: String { "星期" + FortuneDate.weekdayCharacters[weekdayIndex] }
+    var weekdayShort: String { "周" + FortuneDate.weekdayCharacters[weekdayIndex] }
+    var monthDayLabel: String { "\(monthNumber)月\(dayNumber)日" }
+    var shortDateLabel: String { "\(monthNumber)/\(dayNumber)" }
+    var dateLabel: String { "\(monthNumber)月\(dayNumber)日 · \(weekdayLabel)" }
+    var scoreText: String { String(format: "%.1f", score) }
+}
+
+// MARK: - 数据加载（App 与 Widget 共用）
+
+enum FortuneDataStore {
+    /// 读取 bundle 内的精简流日 JSON。App 与 Widget 各带一份完全相同的文件。
+    static func loadDays(resource: String = "fortune_data") -> [FortuneDay] {
+        guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let days = try? JSONDecoder().decode([FortuneDay].self, from: data) else {
+            return []
+        }
+        return days
+    }
+}

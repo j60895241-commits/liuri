@@ -1,0 +1,141 @@
+import SwiftUI
+import AppKit
+import Foundation
+
+@main
+struct RenderPreview {
+    @MainActor
+    static func main() {
+        _ = NSApplication.shared
+
+        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let repoRoot: URL = FileManager.default.fileExists(
+            atPath: root.appendingPathComponent("DailyFortune.xcodeproj").path
+        ) ? root.deletingLastPathComponent() : root
+        let widgetDaysURL = root.appendingPathComponent("DailyFortuneWidget/Resources/fortune_data.json")
+        let monthYearURL = root.appendingPathComponent("DailyFortune/Resources/monthly_yearly.json")
+        let adviceURL = root.appendingPathComponent("DailyFortune/Resources/fortune_advice.json")
+        let dimensionsURL = root.appendingPathComponent("DailyFortune/Resources/fortune_dimensions.json")
+
+        guard let days = decode([FortuneDay].self, from: widgetDaysURL) else {
+            print("FAILED to load \(widgetDaysURL.path)")
+            exit(1)
+        }
+
+        let key = FortuneDate.key(from: Date())
+        let entry = FortuneEntry.build(date: Date(), key: key, days: days)
+        print("preview day=\(key) data=\(entry.today?.ganzhi ?? "nil") window=\(entry.window.count)")
+
+        let out = repoRoot.appendingPathComponent("输出/预览", isDirectory: true)
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+
+        render(
+            SmallFortuneView(entry: entry)
+                .frame(width: 158, height: 158)
+                .background(WidgetBackground(accent: FortuneBand.from(entry.today?.score).color))
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)),
+            size: CGSize(width: 158, height: 158),
+            to: out.appendingPathComponent("preview_small.png")
+        )
+
+        render(
+            MediumFortuneView(entry: entry)
+                .frame(width: 338, height: 158)
+                .background(WidgetBackground(accent: FortuneBand.from(entry.today?.score).color))
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)),
+            size: CGSize(width: 338, height: 158),
+            to: out.appendingPathComponent("preview_medium.png")
+        )
+
+        let bundle = decode(MonthlyYearlyBundle.self, from: monthYearURL)
+        let advice = decode([String: String].self, from: adviceURL) ?? [:]
+        let dimensions = decode([String: FortuneDimensions].self, from: dimensionsURL) ?? [:]
+        let appData = FortuneAppData(
+            days: days,
+            months: bundle?.months ?? [],
+            years: bundle?.years ?? [],
+            advice: advice,
+            dimensions: dimensions
+        )
+        print("preview months=\(appData.months.count) years=\(appData.years.count) dimensions=\(appData.dimensions.count)")
+
+        // App 预览按内容的实际高度出图：新增四维后窗口内是滚动内容，
+        // 用 760 高会截断本月/本年卡，预览改为完整长图，宽仍保持窗口的 400。
+        let appHeight = max(760, measuredHeight(of: ContentView(data: appData, scrollable: false), width: 400))
+        print(String(format: "preview app height=%.1f", appHeight))
+
+        render(
+            ContentView(data: appData, scrollable: false),
+            size: CGSize(width: 400, height: appHeight),
+            to: out.appendingPathComponent("preview_app.png")
+        )
+
+        // 单日详情预览：取明天；明天没有数据时退回本周任意一天，保证预览图始终可出。
+        let today = appData.day(on: Date())
+        let detailDay = appData.upcoming(after: today, count: 1).first
+            ?? appData.upcoming(after: today, count: 7).first
+            ?? appData.days.first
+
+        if let detailDay {
+            let detailWidth: CGFloat = 400
+            let measuredDetail = measuredHeight(
+                of: DayDetailView(day: detailDay, data: appData, scrollable: false),
+                width: detailWidth
+            )
+            let detailHeight = max(560, measuredDetail)
+            print(String(format: "preview detail day=%@ measured=%.1f height=%.1f", detailDay.date, measuredDetail, detailHeight))
+
+            render(
+                DayDetailView(day: detailDay, data: appData, scrollable: false),
+                size: CGSize(width: detailWidth, height: detailHeight),
+                to: out.appendingPathComponent("preview_detail.png")
+            )
+
+            // 实际 sheet 尺寸（含关闭按钮），验证窗口内呈现不越界。
+            render(
+                DayDetailSheet(day: detailDay, data: appData, scrollable: false),
+                size: CGSize(width: 400, height: 620),
+                to: out.appendingPathComponent("preview_detail_sheet.png")
+            )
+        } else {
+            print("preview detail skipped: no day data")
+        }
+
+        print("previews written to \(out.path)")
+    }
+
+    @MainActor
+    static func measuredHeight<V: View>(of view: V, width: CGFloat) -> CGFloat {
+        let host = NSHostingView(rootView: view.frame(width: width))
+        host.layoutSubtreeIfNeeded()
+        let fitting = host.fittingSize
+        return max(ceil(fitting.height), 1)
+    }
+
+    static func decode<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+
+    @MainActor
+    static func render<V: View>(_ view: V, size: CGSize, to url: URL) {
+        let renderer = ImageRenderer(content: view.frame(width: size.width, height: size.height))
+        renderer.scale = 2
+        renderer.isOpaque = false
+
+        guard let image = renderer.nsImage,
+              let tiff = image.tiffRepresentation,
+              let bitmap = NSBitmapImageRep(data: tiff),
+              let png = bitmap.representation(using: .png, properties: [:]) else {
+            print("FAILED render \(url.lastPathComponent)")
+            return
+        }
+
+        do {
+            try png.write(to: url)
+            print("wrote \(url.lastPathComponent)  \(png.count) bytes")
+        } catch {
+            print("FAILED write \(url.lastPathComponent): \(error)")
+        }
+    }
+}

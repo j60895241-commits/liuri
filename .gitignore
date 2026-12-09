@@ -1,0 +1,13 @@
+# 生成物
+数据/daily_fortune_5y.json
+数据/daily_fortune_data_v2.json
+数据/monthly_fortune_5y.json
+数据/yearly_fortune_5y.json
+数据/bazi_profile.json
+app/DailyFortune/Resources/*.json
+app/DailyFortuneWidget/Resources/*.json
+输出/
+app/build/
+.DS_Store
+*.xcuserstate
+xcuserdata/
